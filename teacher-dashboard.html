@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teacher Dashboard — TimetableIQ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet" />
+    <link href="styles.css" rel="stylesheet" />
+</head>
+
+<body>
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="topbar-left">
+            <div class="logo-text">Timetable<span>IQ</span></div>
+            <div class="divider"></div>
+            <span class="page-label">Teacher Dashboard</span>
+        </div>
+        <div class="topbar-right">
+            <div class="teacher-badge-nav">
+                <div class="teacher-dot"></div> <span id="teacherNameDisplay">Teacher</span> · <span
+                    id="teacherPositionDisplay">Position</span>
+            </div>
+            <a href="teacher-portal.html" class="btn-logout">Sign Out</a>
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <div class="content-header">
+                <div class="content-eyebrow">Batch Selection</div>
+                <h1 class="content-title">Choose a Batch</h1>
+                <p class="content-sub">Select a batch to view and choose subjects you wish to teach.</p>
+            </div>
+
+            <div class="selection-area hidden" id="selectionArea">
+                <div class="content-header">
+                    <div class="content-eyebrow">Subject Selection</div>
+                    <h1 class="content-title" id="batchTitle">Subjects for Selected Batch</h1>
+                    <p class="content-sub" id="batchDesc">Choose subjects you wish to teach for this batch.</p>
+                </div>
+                <div class="selection-grid" id="subjectGrid"></div>
+                <div class="selection-footer">
+                    <button class="btn-submit" id="submitBtn" onclick="submitAllRequests()" disabled>Submit All
+                        Selections</button>
+                </div>
+            </div>
+
+            <div class="batch-grid" id="batchCards"></div>
+        </main>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal fade" id="subjectModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Select Subjects for <span id="modalBatchName"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" title="Close modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="subject-list" id="modalSubjectList"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="confirmSelection()">Confirm
+                        Selection</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast-wrap" id="toastWrap"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const BATCHES = [
+            {
+                id: 'mca1',
+                name: 'MCA - Year I',
+                subjects: [
+                    { code: '20MCAT101', name: 'Mathematical Foundation for Computing', credits: 4 },
+                    { code: '20MCAT103', name: 'Digital Fundamentals & computer Architecture', credits: 4 },
+                    { code: '20MCAT105', name: 'Advanced Data Structures', credits: 3 },
+                    { code: '20MCAT107', name: 'Advanced Software Engineering', credits: 3 },
+                    { code: '20MCAL101', name: 'Programming Lab', credits: 4 },
+                    { code: '20MCAL103', name: 'Web Programming Lab', credits: 4 },
+                    { code: '20MCAL105', name: 'Data Structures Lab', credits: 3 }
+                ]
+            },
+            {
+                id: 'mca2',
+                name: 'MCA - Year II',
+                subjects: [
+                    { code: '20MCAT201', name: 'Data Science & Machine Learning', credits: 4 },
+                    { code: '20MCT203', name: 'Design & Analysis of Algorithms', credits: 4 },
+                    { code: '20MCT211', name: 'Operations Research', credits: 3 },
+                    { code: '20MCT213', name: 'Internet of Things', credits: 3 },
+                    { code: '20MCL201', name: 'Data Science Lab', credits: 4 },
+                    { code: '20MCL203', name: 'Mobile Application Development Lab', credits: 4 },
+                    { code: '20MCP201', name: 'Mini Project', credits: 3 }
+                ]
+            },
+            {
+                id: 'imca1',
+                name: 'IMCA - Year I',
+                subjects: [
+                    { code: '20IMCAT101', name: 'English', credits: 4 },
+                    { code: '20IMCAT103', name: 'Basic Mathematics', credits: 4 },
+                    { code: '20IMCT105', name: 'Introduction to Programming', credits: 3 },
+                    { code: '20IMCT107', name: 'Introduction to Computers & PC Hardware', credits: 3 },
+                    { code: '20IMCT109', name: 'Fundamentals of Accountancy', credits: 2 },
+                    { code: '20IMCL101', name: 'Office Automation Lab', credits: 3 },
+                    { code: '20IMCL103', name: 'Introduction - PC Hardware Lab', credits: 2 }
+                ]
+            },
+            {
+                id: 'imca2',
+                name: 'IMCA - Year II',
+                subjects: [
+                    { code: '20IMCAT201', name: 'Computer Organization', credits: 4 },
+                    { code: '20IMCAT203', name: 'Probability and Statistics', credits: 4 },
+                    { code: '20IMCAT205', name: 'Introduction to Object-Oriented Programming', credits: 3 },
+                    { code: '20IMCAT207', name: 'Accounting and Financial Management', credits: 3 },
+                    { code: '20IMCAT209', name: 'Data Structures', credits: 2 },
+                    { code: '20IMCAL201', name: 'Data Structures Lab', credits: 3 },
+                    { code: '20IMCAL203', name: 'Basic Object-Oriented Programming Lab', credits: 2 }
+                ]
+            },
+            {
+                id: 'imca3',
+                name: 'IMCA - Year III',
+                subjects: [
+                    { code: '20IMCAT301', name: 'Numerical Methods', credits: 4 },
+                    { code: '20IMCAT303', name: 'User Interface Design', credits: 4 },
+                    { code: '20IMCAT305', name: 'Introduction to RDBMS and SQL', credits: 3 },
+                    { code: '20IMCAT307', name: 'Fundamentals of Information Systems Security', credits: 3 },
+                    { code: '20IMCAT309', name: 'Introduction to Operations Research', credits: 2 },
+                    { code: '20IMCAL301', name: 'RDBMS Lab', credits: 3 },
+                    { code: '20IMCAL303', name: 'User Interface Design Lab', credits: 2 }
+                ]
+            },
+            {
+                id: 'imca4',
+                name: 'IMCA - Year IV',
+                subjects: [
+                    { code: '20IMCAT401', name: 'M-commerce', credits: 4 },
+                    { code: '20IMCAT403', name: 'Java Programming', credits: 4 },
+                    { code: '20IMCAT405', name: 'Advanced Web Programming', credits: 3 },
+                    { code: '20IMCAT407', name: 'Advanced Software Engineering', credits: 3 },
+                    { code: '20IMCAT409', name: 'Distributed Computing', credits: 2 },
+                    { code: '20IMCAL401', name: 'Java Programming Lab', credits: 3 },
+                    { code: '20IMCAL403', name: 'Advanced Web Programming Lab', credits: 2 }
+                ]
+            },
+            {
+                id: 'imca5',
+                name: 'IMCA - Year V',
+                subjects: [
+                    { code: '20IMCAT501', name: 'Data Science & Machine Learning', credits: 4 },
+                    { code: '20IMCAT503', name: 'Mobile Computing', credits: 4 },
+                    { code: '20IMCAT531', name: 'Cloud Computing', credits: 3 },
+                    { code: '20IMCAT513', name: 'Internet of Things', credits: 3 },
+                    { code: '20IMCAP501', name: 'Mini Project 2', credits: 2 },
+                    { code: '20IMCAL501', name: 'Data Science Lab', credits: 3 },
+                    { code: '20IMCAL503', name: 'Mobile Application Development Lab', credits: 2 }
+                ]
+            }
+        ];
+
+        // Position to subject count mapping
+        const POSITION_LIMITS = {
+            'hod': 2,
+            'assistant-professor': 5,
+            'associate-professor': 4,
+            'professor': 3
+        };
+
+        function getPositionLabel(pos) {
+            const labels = {
+                'assistant-professor': 'Assistant Professor',
+                'associate-professor': 'Associate Professor',
+                'professor': 'Professor',
+                'hod': 'Head of Department'
+            };
+            return labels[pos] || pos;
+        }
+
+        function getMaxSubjects() {
+            const pos = sessionStorage.getItem('teacherPosition') || 'assistant-professor';
+            return POSITION_LIMITS[pos] || 5;
+        }
+
+        let requests = JSON.parse(localStorage.getItem('ttiq_requests') || '[]');
+        let currentBatch = null;
+        let currentSelections = new Set();
+        let pendingSelections = {};
+
+        function getPendingSelectionCount() {
+            return Object.values(pendingSelections).reduce((sum, arr) => sum + (arr?.length || 0), 0);
+        }
+
+        function renderBatchCards() {
+            const container = document.getElementById('batchCards');
+            container.innerHTML = '';
+            BATCHES.forEach(batch => {
+                const isIntegrated = batch.id.startsWith('imca');
+                const card = document.createElement('div');
+                card.className = `batch-card ${isIntegrated ? 'integrated' : ''}`;
+                card.onclick = () => selectBatch(batch.id);
+                card.innerHTML = `
+                    <div class="batch-tag ${isIntegrated ? 'tag-imca' : 'tag-mca'}">
+                        ${isIntegrated ? 'Integrated MCA' : 'Regular MCA'}
+                    </div>
+                    <div class="batch-num">${batch.id.slice(-1)}</div>
+                    <div class="batch-name">${batch.name.replace('MCA - ', '').replace('IMCA - ', '')}</div>
+                    <div class="batch-detail">${pendingSelections[batch.id]?.length || 0} subjects selected</div>
+                    <div class="batch-footer">
+                        <div class="batch-subjects-count">
+                            <strong>${batch.subjects.length}</strong> subjects available
+                        </div>
+                        <div class="batch-arrow">
+                            <svg viewBox="0 0 24 24" stroke-width="1.5">
+                                <path d="M5 12h14" />
+                                <path d="m12 5 7 7-7 7" />
+                            </svg>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function init() {
+            const teacherName = sessionStorage.getItem('teacherName') || 'Teacher';
+            const teacherPosition = sessionStorage.getItem('teacherPosition') || 'assistant-professor';
+            document.getElementById('teacherNameDisplay').textContent = teacherName;
+            document.getElementById('teacherPositionDisplay').textContent = getPositionLabel(teacherPosition);
+            renderBatchCards();
+            BATCHES.forEach(batch => {
+                const card = document.createElement('div');
+                card.className = 'batch-card';
+                card.innerHTML = `
+                    <div class="batch-card-header">
+                        <div class="batch-card-name">${batch.name}</div>
+                        <div class="batch-card-count">${pendingSelections[batch.id]?.length || 0} subjects selected</div>
+                    </div>
+                    <div class="batch-card-body">
+                        <div class="batch-card-subjects">
+                            ${batch.subjects.slice(0, 3).map(s => `<span class="subject-tag">${s.code}</span>`).join('')}
+                            ${batch.subjects.length > 3 ? `<span class="subject-tag more">+${batch.subjects.length - 3} more</span>` : ''}
+                        </div>
+                        <button class="btn-select-batch" onclick="selectBatch('${batch.id}')">Select Batch</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function selectBatch(batchId) {
+            const batch = BATCHES.find(b => b.id === batchId);
+            currentBatch = batch;
+            currentSelections = new Set(pendingSelections[batch.id] || []);
+            document.getElementById('batchTitle').textContent = `Subjects for ${batch.name}`;
+            document.getElementById('batchDesc').textContent = `Select subjects you wish to teach (up to ${getMaxSubjects()} total).`;
+            renderSubjectGrid();
+            document.getElementById('selectionArea').classList.remove('hidden');
+            document.querySelector('.content-header').classList.add('hidden'); // Hide the initial header
+        }
+
+        function renderSubjectGrid() {
+            const grid = document.getElementById('subjectGrid');
+            grid.innerHTML = '';
+            const max = getMaxSubjects();
+            const totalSelected = getPendingSelectionCount();
+            const limitReached = totalSelected >= max;
+            currentBatch.subjects.forEach(sub => {
+                const selected = currentSelections.has(sub.code);
+                const disabled = limitReached && !selected;
+                const itemEl = document.createElement('div');
+                itemEl.className = `subject-item d-flex align-items-center p-3 mb-2 rounded ${selected ? 'bg-primary text-white' : 'bg-light'} ${disabled ? 'disabled' : ''}`;
+                itemEl.innerHTML = `
+                    <input type="checkbox" class="form-check-input me-3" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''} aria-label="Select ${sub.code}">
+                    <div class="flex-grow-1">
+                        <strong>${sub.code}</strong> — ${sub.name}
+                    </div>
+                `;
+                if (!disabled) {
+                    itemEl.onclick = () => toggleSubject(sub.code);
+                    itemEl.querySelector('input[type="checkbox"]').onchange = () => toggleSubject(sub.code);
+                }
+                grid.appendChild(itemEl);
+            });
+        }
+
+        function toggleSubject(code) {
+            const max = getMaxSubjects();
+            const totalSelected = getPendingSelectionCount();
+            if (currentSelections.has(code)) {
+                currentSelections.delete(code);
+            } else {
+                if (totalSelected >= max) {
+                    showToast(`You can select up to ${max} subjects in total.`, 'error');
+                    return;
+                }
+                currentSelections.add(code);
+            }
+            pendingSelections[currentBatch.id] = Array.from(currentSelections);
+            renderSubjectGrid();
+            renderBatchCards();
+            updateSubmitButton();
+        }
+
+        function updateSubmitButton() {
+            const total = getPendingSelectionCount();
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = total === 0;
+            btn.textContent = `Submit All Selections (${total})`;
+        }
+
+        function submitAllRequests() {
+            const teacher = sessionStorage.getItem('teacherName');
+            const position = sessionStorage.getItem('teacherPosition');
+            Object.entries(pendingSelections).forEach(([batchId, subjects]) => {
+                if (subjects.length > 0) {
+                    const batch = BATCHES.find(b => b.id === batchId);
+                    const req = {
+                        id: Date.now() + Math.random(),
+                        teacher,
+                        batchId,
+                        batchName: batch.name,
+                        subjects: subjects.map(code => batch.subjects.find(s => s.code === code)),
+                        timestamp: new Date(),
+                        status: 'pending'
+                    };
+                    requests.push(req);
+                }
+            });
+            localStorage.setItem('ttiq_requests', JSON.stringify(requests));
+            pendingSelections = {};
+            currentSelections = new Set();
+            renderBatchCards();
+            updateSubmitButton();
+            showToast('✓ All selections submitted for approval!', 'success');
+            document.getElementById('selectionArea').classList.add('hidden');
+            document.querySelector('.content-header').classList.remove('hidden');
+            document.getElementById('batchTitle').textContent = 'Choose a Batch';
+            document.getElementById('batchDesc').textContent = 'Select a batch to view and choose subjects you wish to teach.';
+            document.getElementById('subjectGrid').innerHTML = '';
+        }
+
+        function showToast(msg, type = '') {
+            const wrap = document.getElementById('toastWrap');
+            const t = document.createElement('div');
+            t.className = `toast-item ${type}`;
+            t.textContent = msg;
+            wrap.appendChild(t);
+            setTimeout(() => t.remove(), 4000);
+        }
+
+        init();
+    </script>
+</body>
+
+</html>

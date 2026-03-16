@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teacher Login — TimetableIQ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet" />
+    <link href="styles.css" rel="stylesheet" />
+</head>
+
+<body>
+    <div class="right-panel">
+        <div class="login-box">
+            <div class="login-header">
+                <div class="login-eyebrow">Teacher Sign In</div>
+                <div class="login-title">Welcome Back</div>
+            </div>
+
+            <div class="error-msg" id="errorMsg">Invalid credentials. Please try again.</div>
+
+            <div class="form-group">
+                <label for="empId">Employee ID</label>
+                <input type="text" id="empId" placeholder="e.g. MCA-2024-001" />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="••••••••" />
+            </div>
+
+            <div class="form-group">
+                <label for="position">Designation</label>
+                <select id="position">
+                    <option value="">—Select your designation—</option>
+                    <option value="assistant-professor">Assistant Professor</option>
+                    <option value="associate-professor">Associate Professor</option>
+                    <option value="professor">Professor</option>
+                    <option value="hod">Head of Department</option>
+                </select>
+            </div>
+
+            <button class="btn-login" onclick="doLogin()">LOGIN</button>
+
+            <div class="login-footer">
+                Are you the HoD? <a href="hod-portal.html">Access HoD Portal →</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function doLogin() {
+            const empId = document.getElementById('empId').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const position = document.getElementById('position').value;
+            const err = document.getElementById('errorMsg');
+
+            if (!empId || !password || !position) {
+                err.textContent = 'Please fill in all fields.';
+                err.style.display = 'block';
+                return;
+            }
+            err.style.display = 'none';
+            // Store teacher name and position for dashboard use
+            sessionStorage.setItem('teacherName', empId);
+            sessionStorage.setItem('teacherPosition', position);
+            window.location.href = 'teacher-dashboard.html';
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+    </script>
+</body>
+
+</html>
