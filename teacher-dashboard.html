@@ -10,6 +10,14 @@
         href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap"
         rel="stylesheet" />
     <link href="styles.css" rel="stylesheet" />
+    <script>
+        if (!sessionStorage.getItem('teacherName')) {
+            window.location.href = 'teacher-portal.html';
+        }
+    </script>
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="db.js"></script>
 </head>
 
 <body>
@@ -26,7 +34,7 @@
                 <div class="teacher-dot"></div> <span id="teacherNameDisplay">Teacher</span> · <span
                     id="teacherPositionDisplay">Position</span>
             </div>
-            <a href="teacher-portal.html" class="btn-logout">Sign Out</a>
+            <a href="teacher-portal.html" class="btn-logout" onclick="sessionStorage.clear()">Sign Out</a>
         </div>
     </div>
 
@@ -45,7 +53,12 @@
                     <h1 class="content-title" id="batchTitle">Subjects for Selected Batch</h1>
                     <p class="content-sub" id="batchDesc">Choose subjects you wish to teach for this batch.</p>
                 </div>
-                <div class="selection-grid" id="subjectGrid"></div>
+                <div class="selection-grid" id="subjectGrid">
+                    <div id="loader" style="display:none; text-align: center; padding: 2rem;">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <p class="mt-2">Loading data...</p>
+                    </div>
+                </div>
                 <div class="selection-footer">
                     <button class="btn-submit" id="submitBtn" onclick="submitAllRequests()" disabled>Submit All
                         Selections</button>
@@ -198,7 +211,7 @@
             return POSITION_LIMITS[pos] || 5;
         }
 
-        let requests = JSON.parse(localStorage.getItem('ttiq_requests') || '[]');
+        let requests = []; 
         let currentBatch = null;
         let currentSelections = new Set();
         let pendingSelections = {};
@@ -244,24 +257,6 @@
             document.getElementById('teacherNameDisplay').textContent = teacherName;
             document.getElementById('teacherPositionDisplay').textContent = getPositionLabel(teacherPosition);
             renderBatchCards();
-            BATCHES.forEach(batch => {
-                const card = document.createElement('div');
-                card.className = 'batch-card';
-                card.innerHTML = `
-                    <div class="batch-card-header">
-                        <div class="batch-card-name">${batch.name}</div>
-                        <div class="batch-card-count">${pendingSelections[batch.id]?.length || 0} subjects selected</div>
-                    </div>
-                    <div class="batch-card-body">
-                        <div class="batch-card-subjects">
-                            ${batch.subjects.slice(0, 3).map(s => `<span class="subject-tag">${s.code}</span>`).join('')}
-                            ${batch.subjects.length > 3 ? `<span class="subject-tag more">+${batch.subjects.length - 3} more</span>` : ''}
-                        </div>
-                        <button class="btn-select-batch" onclick="selectBatch('${batch.id}')">Select Batch</button>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
         }
 
         function selectBatch(batchId) {
@@ -328,6 +323,8 @@
         function submitAllRequests() {
             const teacher = sessionStorage.getItem('teacherName');
             const position = sessionStorage.getItem('teacherPosition');
+            const promises = [];
+
             Object.entries(pendingSelections).forEach(([batchId, subjects]) => {
                 if (subjects.length > 0) {
                     const batch = BATCHES.find(b => b.id === batchId);
@@ -340,20 +337,22 @@
                         timestamp: new Date(),
                         status: 'pending'
                     };
-                    requests.push(req);
+                    promises.push(db.saveRequest(req));
                 }
             });
-            localStorage.setItem('ttiq_requests', JSON.stringify(requests));
-            pendingSelections = {};
-            currentSelections = new Set();
-            renderBatchCards();
-            updateSubmitButton();
-            showToast('✓ All selections submitted for approval!', 'success');
-            document.getElementById('selectionArea').classList.add('hidden');
-            document.querySelector('.content-header').classList.remove('hidden');
-            document.getElementById('batchTitle').textContent = 'Choose a Batch';
-            document.getElementById('batchDesc').textContent = 'Select a batch to view and choose subjects you wish to teach.';
-            document.getElementById('subjectGrid').innerHTML = '';
+
+            Promise.all(promises).then(() => {
+                pendingSelections = {};
+                currentSelections = new Set();
+                renderBatchCards();
+                updateSubmitButton();
+                showToast('✓ All selections submitted for approval!', 'success');
+                document.getElementById('selectionArea').classList.add('hidden');
+                document.querySelector('.content-header').classList.remove('hidden');
+                document.getElementById('batchTitle').textContent = 'Choose a Batch';
+                document.getElementById('batchDesc').textContent = 'Select a batch to view and choose subjects you wish to teach.';
+                document.getElementById('subjectGrid').innerHTML = '';
+            });
         }
 
         function showToast(msg, type = '') {
